@@ -1,0 +1,23 @@
+services:
+  superset:
+    image: apache/superset:latest
+    container_name: superset-duckdb
+    environment:
+      - SUPERSET_SECRET_KEY=your-secret-key-change-this-in-production
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./get-events.example-return.parquet:/app/data/get-events.example-return.parquet:ro
+      - ./init-superset.sh:/app/init-superset.sh:ro
+    command: >
+      bash -c "
+        pip install duckdb-engine flask-cors &&
+        /app/init-superset.sh &&
+        superset run -h 0.0.0.0 -p 8088 --with-threads --reload --debugger
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
